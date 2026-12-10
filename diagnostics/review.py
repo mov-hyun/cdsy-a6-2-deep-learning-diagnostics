@@ -26,6 +26,33 @@ TAGS = (
 )
 
 
+# 모든 이미지에 같은 선택지를 제공한다. 사진별 추천이나 기본 응답은 없다.
+OBSERVATIONS = {
+    "클래스 유사성": [
+        "소매 길이와 몸통 윤곽이 두 종류의 옷에서 비슷하게 보인다.",
+        "목선과 앞여밈 형태만으로 두 종류를 구분하기 어렵다.",
+        "옷자락의 길이와 폭이 예측된 종류의 옷과 비슷하다.",
+    ],
+    "데이터 품질": [
+        "옷과 배경의 명암 차이가 작아 바깥 윤곽이 흐리다.",
+        "깃이나 단추 위치가 몇 픽셀뿐이라 세부 형태를 식별하기 어렵다.",
+    ],
+    "배경/잡음": [
+        "복잡한 무늬가 옷의 경계나 앞여밈을 가린다.",
+        "옷의 일부가 가려지거나 잘려서 전체 형태를 확인하기 어렵다.",
+    ],
+    "라벨 오류 의심": [
+        "보이는 소매와 몸통 모양이 원본 라벨과 어긋나 보여 재검토가 필요하다.",
+    ],
+    "모델 한계": [
+        "구분에 쓸 목선이나 소매 모양이 보이는데도 모델이 다른 종류를 선택했다.",
+    ],
+    "판단 유보": [
+        "윤곽은 보이지만 사진 한 장에서 어느 단서 때문에 틀렸는지 판단하기 어렵다.",
+    ],
+}
+
+
 def sample_errors(rows, model, n=30):
     errors = [
         r
@@ -111,7 +138,12 @@ def build():
         images[r["image_id"]].save(buf, format="PNG")
         records.append(dict(**r, image=base64.b64encode(buf.getvalue()).decode()))
     data = json.dumps(
-        {"rows": records, "tags": TAGS, "version": fingerprint(rows)},
+        {
+            "rows": records,
+            "tags": TAGS,
+            "observations": OBSERVATIONS,
+            "version": fingerprint(rows),
+        },
         ensure_ascii=False,
     )
     template = (ROOT / "diagnostics/templates/review.html").read_text()

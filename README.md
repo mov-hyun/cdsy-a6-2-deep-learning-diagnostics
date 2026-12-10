@@ -7,7 +7,9 @@
 | A · 의류 이미지 전이학습 | 5종 500장에서 직접 학습 64.8%, 분류기만 학습 67.4%, 전체 미세 조정 68.4%, 증강 후 전체 미세 조정 72.2%. Validation 손실 기준 대표 모델은 분류기만 학습한 ResNet-18이다. | [이미지 성능 진단](docs/VISION.md) · [오분류 사례와 검토](docs/ERROR_ANALYSIS.md) |
 | B · 유로 환율 예측 | 350개 관측일에서 Naive MAE 0.003227, 기본 GRU 0.003405, 잔차 GRU 0.003219 USD/EUR. 잔차 GRU의 개선율은 0.23%였고 블록 재표집 95% 구간은 −0.29%~+0.74%였다. | [시계열 성능 진단과 누수 방지 근거](docs/SERIES.md) |
 
-**제출 전 할 일**은 실제 오분류 30장에 대한 사람의 태깅이다. [검토 화면](results/review/review.html)을 내려받아 브라우저에서 열면 원본·정답·예측·신뢰도가 함께 나온다. [30건의 AI 관찰 초안](results/review/ai_draft/error_analysis.csv)은 사람의 검토 건수에 포함하지 않았다. 입력한 JSON으로 최종 표와 태그별 갤러리를 만드는 방법은 [검토 안내](docs/ERROR_ANALYSIS.md)에 있다.
+**제출 전 할 일**은 실제 오분류 30장에 대한 사람의 태깅이다. [검토 화면](results/review/review.html)을 내려받아 브라우저에서 열면 원본·정답·예측·신뢰도가 함께 나온다. 각 사진에서 **내가 관찰한 내용**을 선택하거나 직접 작성한 뒤, 맨 아래에서 검토 결과 JSON을 내려받는다. [30건의 AI 관찰 초안](results/review/ai_draft/error_analysis.csv)은 사람의 검토 건수에 포함하지 않았다. 입력한 JSON으로 최종 표와 태그별 갤러리를 만드는 방법은 [검토 안내](docs/ERROR_ANALYSIS.md)에 있다.
+
+이미지 대표 모델은 **Validation 교차 엔트로피**, 환율 대표 모델은 **Validation MAE**가 가장 낮은 체크포인트로 정했다. 7/1/2 시간순 분할·윈도우 경계는 [단위 테스트](tests/test_baselines.py), Train에서 fit한 평균과 표준편차는 [실행 결과](results/series/selection.json)에서 확인할 수 있다.
 
 ## 사전평가에서 지적된 항목
 

@@ -79,3 +79,16 @@ def test_import_builds_human_table_counts_and_gallery_in_temp_folder(
         image.verify()
     with Image.open(tmp_path / "human/tag_gallery.png") as image:
         image.verify()
+
+
+def test_observation_choices_are_shared_and_do_not_change_review_version():
+    html = (review.OUT / "review.html").read_text()
+    data = json.loads(
+        re.search(r'id="dataset" type="application/json">(.*?)</script>', html).group(1)
+    )
+    assert set(data["observations"]) == set(review.TAGS)
+    phrases = [s for options in data["observations"].values() for s in options]
+    assert len(phrases) == len(set(phrases))
+    assert all(s.strip() for s in phrases)
+    assert all("note" not in row and "tag" not in row for row in data["rows"])
+    assert data["version"] == review.fingerprint(read_csv(review.OUT / "cases.csv"))

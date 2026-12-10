@@ -5,32 +5,43 @@
 *{box-sizing:border-box}body{max-width:940px;margin:36px auto;padding:0 16px 64px;font:16px/1.65 system-ui,sans-serif;color:#1d3538;background:#f6f6f0}
 h1,h2{line-height:1.3}header,section,footer{padding:16px 24px;background:white;border:1px solid #d1dad5;border-radius:12px;margin:12px 0}
 section{display:grid;grid-template-columns:120px 1fr;gap:18px}img{width:112px;image-rendering:pixelated;align-self:center}
-label{display:block;margin:5px 0}select,textarea,button{font:inherit;padding:6px;border-radius:5px}textarea{display:block;width:100%;resize:vertical}button{color:white;background:#195663;border:0;padding:9px 16px;cursor:pointer}
+select{max-width:100%}section>div{min-width:0}.observation{width:100%}label{display:block;margin:5px 0}select,textarea,button{font:inherit;padding:6px;border-radius:5px}textarea{display:block;width:100%;resize:vertical}button{color:white;background:#195663;border:0;padding:9px 16px;cursor:pointer}
 progress{width:100%}small{display:block}h2{margin:0;font-size:17px}#status{font-weight:bold;color:#105665}
 @media(max-width:540px){section{grid-template-columns:1fr}img{width:100px}}
 </style>
-<header><h1>오분류 30장 검토</h1><p>각 의류의 확대된 원본을 보고 가장 설득력 있는 태그 하나와 눈으로 확인한 근거를 적어 주세요. 해상도 때문에 구분하기 어려우면 ‘판단 유보’를 고르고 무엇을 확인할 수 없는지 기록하면 됩니다.</p>
+<header><h1>오분류 30장 검토</h1><p>각 사진을 보고 ‘내가 관찰한 내용’에서 해당하는 문구를 고르세요. 한 번 선택하면 태그와 근거가 함께 기록됩니다. 맞는 문구가 없으면 아래 두 칸에 직접 입력하세요.</p>
 <small>정답은 데이터셋 라벨입니다. 신뢰도는 모델이 선택한 클래스의 확률입니다. 이 브라우저에 임시 저장하며, 완료 후 파일로 내려받을 수 있습니다.</small>
 <progress id="bar" value="0" max="30"></progress><output id="status"></output></header><main id="cards"></main>
-<footer><label><input id="human" type="checkbox"> 30장의 원본을 직접 보고 위 태그와 근거를 작성했습니다.</label>
+<footer><label><input id="human" type="checkbox"> 30장의 원본을 직접 보고 위 태그와 근거를 선택하거나 작성했습니다.</label>
 <button id="export">검토 결과 내려받기</button><p id="msg" role="status"></p></footer>
 <script id="dataset" type="application/json">__REVIEW_DATA__</script>
 <script>
-const {rows,tags,version}=JSON.parse(document.querySelector('#dataset').textContent);
+const {rows,tags,observations,version}=JSON.parse(document.querySelector('#dataset').textContent);
 const key='cdsy-review-'+version;
+const clothes={'T-shirt':'티셔츠',Pullover:'풀오버',Dress:'원피스',Coat:'코트',Shirt:'셔츠'};
 let answers={}; try {answers=JSON.parse(localStorage.getItem(key)||'{}')||{}} catch{}
 const q=s=>document.querySelector(s);
 function done(r){const a=answers[r.image_id];return a&&tags.includes(a.tag)&&a.note?.trim()}
 function progress(){const n=rows.filter(done).length;q('#bar').value=n;q('#status').textContent=n+' / '+rows.length+'장 작성'}
 for(const r of rows){
  const a=answers[r.image_id]||{tag:'',note:''};answers[r.image_id]=a;
- const card=document.createElement('section');card.innerHTML='<img><div><h2></h2><small></small><label>원인 태그 <select></select></label><label>이미지에서 관찰한 근거<textarea rows="2"></textarea></label></div>';
+ const card=document.createElement('section');card.innerHTML='<img><div><h2></h2><small></small><label>내가 관찰한 내용 <select class="observation"></select></label><label>원인 태그 <select class="tag"></select></label><label>이미지에서 관찰한 근거<textarea rows="2"></textarea></label></div>';
  const img=card.querySelector('img');img.src='data:image/png;base64,'+r.image;img.alt=r.case+'번 의류 원본을 최근접 보간으로 확대한 모습';
- card.querySelector('h2').textContent=r.case+'번 · 정답 '+r.actual+' → 예측 '+r.predicted;
+ card.querySelector('h2').textContent=r.case+'번 · 정답 '+clothes[r.actual]+' → 예측 '+clothes[r.predicted];
  card.querySelector('small').textContent=r.image_id+' · 신뢰도 '+(100*Number(r.confidence)).toFixed(1)+'%';
- const sel=card.querySelector('select'), note=card.querySelector('textarea');
+ const quick=card.querySelector('.observation'), sel=card.querySelector('.tag'), note=card.querySelector('textarea');
  sel.add(new Option('태그 선택',''));for(const tag of tags)sel.add(new Option(tag,tag));sel.value=a.tag;note.value=a.note;
- function save(){a.tag=sel.value;a.note=note.value;q('#human').checked=false;try{localStorage.setItem(key,JSON.stringify(answers))}catch{q('#msg').textContent='브라우저 임시 저장을 사용할 수 없습니다. 이 창을 계속 열어 두세요.'}progress()}
+ quick.add(new Option('관찰 문구 선택 또는 아래에 직접 입력',''));
+ const choices=new Map();
+ for(const [tag,options] of Object.entries(observations)){
+   const group=document.createElement('optgroup');group.label=tag;
+   for(const text of options){group.append(new Option(text,text));choices.set(text,tag)}
+   quick.append(group);
+ }
+ function sync(){quick.value=choices.get(note.value)===sel.value ? note.value : ''}
+ sync();
+ quick.onchange=()=>{if(!choices.has(quick.value)){sync();return}sel.value=choices.get(quick.value);note.value=quick.value;save()};
+ function save(){sync();a.tag=sel.value;a.note=note.value;q('#human').checked=false;try{localStorage.setItem(key,JSON.stringify(answers))}catch{q('#msg').textContent='브라우저 임시 저장을 사용할 수 없습니다. 이 창을 계속 열어 두세요.'}progress()}
  sel.onchange=save;note.oninput=save;q('#cards').appendChild(card)
 }
 progress();q('#export').onclick=()=>{
