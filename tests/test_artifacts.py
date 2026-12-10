@@ -18,6 +18,7 @@ def test_series_metrics_recompute_on_identical_test_dates():
         SERIES / "gru_predictions.csv"
     )
     metrics = [r for r in read_csv(SERIES / "metrics.csv") if r["split"] == "Test"]
+    # 먼저 모든 모델의 평가일이 같은지 확인하고 날짜별 예측으로 저장된 지표를 다시 계산한다.
     check_dates = None
     for r in metrics:
         part = [p for p in source if p["model"] == r["model"] and p["split"] == "Test"]
@@ -48,6 +49,7 @@ def test_selected_checkpoints_and_vision_accuracy():
         min(history, key=lambda h: float(h["Validation"]))["model"]
         == selection["selected"]
     )
+    # 기록된 체크포인트가 해당 모델의 최저 Validation 손실 시점인지 확인한다.
     for row in metrics:
         model = row["model"]
         best = min(

@@ -37,6 +37,7 @@ class RateScaler:
             raise ValueError("Train 평균/표준편차를 확인하세요.")
         return cls(mean, sd)
 
+    # Train에서 구한 평균과 표준편차를 이후 날짜에도 그대로 적용한다.
     def transform(self, values):
         return (values - self.mean) / self.sd
 
@@ -63,9 +64,11 @@ class RateGRU(nn.Module):
         states, _ = self.gru(x)
         summary = states[:, -1]
         if self.attention is not None:
+            # 시간축을 따라 가중치의 합을 1로 만들어 어느 관측일의 은닉 상태를 더 반영할지 학습한다.
             weights = self.attention(states).softmax(dim=1)
             summary = (states * weights).sum(dim=1)
         y = self.head(summary).squeeze(-1)
+        # 기본 GRU의 출력은 환율 수준이다. 잔차 모델의 출력은 직전 환율에 더할 변화량이다.
         return y if self.mode == "GRU" else x[:, -1, 0] + y
 
 
@@ -92,9 +95,11 @@ def fit(
     best, history = float("inf"), []
     for epoch in range(1, epochs + 1):
         model.train()
+        # Train에 속한 창의 배치 순서만 섞는다. 각 창 안의 20개 관측값은 시간순으로 유지한다.
         for batch in train[torch.randperm(len(train), generator=generator)].split(64):
             optimizer.zero_grad()
             criterion(model(x[batch]), y[batch]).backward()
+            # 순환층을 역전파하면서 기울기가 급격히 커질 때 한 번의 갱신 폭을 제한한다.
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimizer.step()
         model.eval()
@@ -105,9 +110,11 @@ def fit(
                 error = model(x[idx]) - y[idx]
                 row[split] = error.square().mean().item()
                 if split == "Validation":
+                    # 두 표준화 값의 차이에서는 평균이 상쇄된다. 표준편차만 곱하면 MAE가 원래 환율 단위로 돌아온다.
                     mae = error.abs().mean().item() * sd
         row["validation_MAE"] = mae
         history.append(row)
+        # 다음 epoch에서 성능이 나빠져도 복원할 수 있도록 Validation MAE가 가장 작은 상태를 보관한다.
         if mae < best:
             best, state, best_epoch = mae, copy.deepcopy(model.state_dict()), epoch
     model.load_state_dict(state)
@@ -149,8 +156,10 @@ def run():
     metrics, predictions = [], []
     benchmarks = forecasts(lag_windows(rates))
     for split, idx in splits.items():
+        # 같은 구간의 베이스라인 오차로 나눈다. 개선율이 양수이면 해당 모델의 오차가 더 작다.
         refs = scores(rates[idx], benchmarks[baseline_name][idx])
         with torch.no_grad():
+            # 신경망의 표준화된 예측을 USD/EUR로 되돌려 실측 환율·베이스라인과 직접 비교한다.
             outputs = {
                 name: model(x[idx]).numpy().astype(float) * sd + mean
                 for name, model in models.items()

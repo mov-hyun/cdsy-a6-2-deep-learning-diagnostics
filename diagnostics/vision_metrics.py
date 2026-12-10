@@ -10,6 +10,7 @@ from .vision import MODES, OUT
 
 
 def classification(rows):
+    # 혼동행렬의 행은 실제 클래스, 열은 예측 클래스다. 대각선은 맞힌 수다.
     matrix = np.zeros((len(NAMES), len(NAMES)), dtype=int)
     for r in rows:
         matrix[NAMES.index(r["actual"]), NAMES.index(r["predicted"])] += 1
@@ -20,6 +21,7 @@ def classification(rows):
     classes = []
     for i, label in enumerate(NAMES):
         hit = matrix[i, i]
+        # 정밀도의 분모는 해당 클래스로 예측한 수, 재현율의 분모는 실제로 그 클래스인 수다.
         precision = safe(hit, matrix[:, i].sum())
         recall = safe(hit, matrix[i].sum())
         classes.append(
@@ -62,6 +64,7 @@ def paired_effect(a, b, draws=5000):
     sampled = np.concatenate(
         [rng.choice(g, size=(draws, len(g)), replace=True) for g in groups], axis=1
     )
+    # 같은 이미지에서 두 모델의 정답 여부를 뺀다. 평균에 100을 곱한 값은 정확도 차이(%p)다.
     diffs = (new - base)[sampled].mean(axis=1) * 100
     lo, hi = np.quantile(diffs, [0.025, 0.975])
     return {
@@ -116,6 +119,7 @@ def run():
         ]
         for mode in ("Scratch", "Linear-probe", "Full-tune")
     }
+    # 같은 장수에서 전이학습 효과를 먼저 비교한 뒤, 같은 모델에서 장수를 늘린 효과를 따로 계산한다.
     comparisons = [
         ((n, "Scratch"), (n, m)) for n in [8, 32] for m in ["Linear-probe", "Full-tune"]
     ]

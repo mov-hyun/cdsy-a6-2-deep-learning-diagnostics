@@ -27,6 +27,7 @@ def test_paired_interval_uses_same_images_and_labels():
         }
         for i in range(10)
     ]
+    # 같은 예측의 행 순서만 뒤집는다. 위치가 아닌 이미지 ID로 짝지으면 정확도 차이는 0이다.
     assert paired_effect(rows, rows[::-1], 32)["upper_95_pp"] == 0
     with pytest.raises(ValueError):
         paired_effect(rows, rows[:-1], 32)

@@ -13,6 +13,7 @@ from .vision import OUT, fit
 def collect(mode, data):
     rows = []
 
+    # 매 epoch의 Validation 평가가 끝나면 각 이미지의 확률이 가장 높은 클래스를 기록한다.
     def record(epoch, items, probabilities):
         for r, pred in zip(items, probabilities.argmax(1).tolist(), strict=True):
             rows.append(
@@ -47,6 +48,7 @@ def run():
     kept = []
     for mode in ("Scratch", "Linear-probe", "Full-tune"):
         rows, epoch = collect(mode, small)
+        # 8장 실험의 예산 비교에는 Validation 손실로 선택된 epoch의 예측만 사용한다.
         kept.extend(r for r in rows if r["epoch"] == epoch)
     write_csv(OUT / "validation_8shot_predictions.csv", kept)
 

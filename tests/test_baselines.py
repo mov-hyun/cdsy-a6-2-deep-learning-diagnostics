@@ -13,6 +13,7 @@ from diagnostics.baselines import (
 def test_future_mutation_cannot_change_forecast():
     y = np.arange(1.0, 101.0)
     windows = lag_windows(y)
+    # 70번째 인덱스부터 값을 바꿔도 그 날짜를 예측하는 창에는 변형된 값이 들어가지 않아야 한다.
     y[70:] += 800
     changed = lag_windows(y)
     for key, forecast in forecasts(windows).items():

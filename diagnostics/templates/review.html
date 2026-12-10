@@ -17,12 +17,14 @@ progress{width:100%}small{display:block}h2{margin:0;font-size:17px}#status{font-
 <script id="dataset" type="application/json">__REVIEW_DATA__</script>
 <script>
 const {rows,tags,observations,version}=JSON.parse(document.querySelector('#dataset').textContent);
+// 사례 목록의 버전마다 저장 공간을 구분해 이전 실험의 답변이 섞이지 않게 한다.
 const key='cdsy-review-'+version;
 const clothes={'T-shirt':'티셔츠',Pullover:'풀오버',Dress:'원피스',Coat:'코트',Shirt:'셔츠'};
 let answers={}; try {answers=JSON.parse(localStorage.getItem(key)||'{}')||{}} catch{}
 const q=s=>document.querySelector(s);
 function done(r){const a=answers[r.image_id];return a&&tags.includes(a.tag)&&a.note?.trim()}
 function progress(){const n=rows.filter(done).length;q('#bar').value=n;q('#status').textContent=n+' / '+rows.length+'장 작성'}
+// 카드마다 원본 이미지와 모델 예측을 표시한다. 저장한 답이 없는 카드는 빈 상태로 시작한다.
 for(const r of rows){
  const a=answers[r.image_id]||{tag:'',note:''};answers[r.image_id]=a;
  const card=document.createElement('section');card.innerHTML='<img><div><h2></h2><small></small><label>내가 관찰한 내용 <select class="observation"></select></label><label>원인 태그 <select class="tag"></select></label><label>이미지에서 관찰한 근거<textarea rows="2"></textarea></label></div>';
@@ -38,12 +40,15 @@ for(const r of rows){
    for(const text of options){group.append(new Option(text,text));choices.set(text,tag)}
    quick.append(group);
  }
+ // 직접 수정한 태그와 근거가 선택 문구와 달라지면 목록의 선택 표시를 해제한다.
  function sync(){quick.value=choices.get(note.value)===sel.value ? note.value : ''}
  sync();
  quick.onchange=()=>{if(!choices.has(quick.value)){sync();return}sel.value=choices.get(quick.value);note.value=quick.value;save()};
+ // 응답이 바뀌면 직접 검토 확인을 다시 받도록 하고 현재 브라우저에 진행 상황을 저장한다.
  function save(){sync();a.tag=sel.value;a.note=note.value;q('#human').checked=false;try{localStorage.setItem(key,JSON.stringify(answers))}catch{q('#msg').textContent='브라우저 임시 저장을 사용할 수 없습니다. 이 창을 계속 열어 두세요.'}progress()}
  sel.onchange=save;note.oninput=save;q('#cards').appendChild(card)
 }
+// 모든 사례에 태그와 근거가 있고 사용자가 직접 확인했을 때만 검토 JSON을 내려받는다.
 progress();q('#export').onclick=()=>{
  if(!rows.every(done)||!q('#human').checked){q('#msg').textContent='모든 이미지에 태그와 근거를 작성하고 직접 검토 확인란을 선택해 주세요.';return}
  const blob=new Blob([JSON.stringify({version,human_confirmed:true,answers},null,2)],{type:'application/json'});

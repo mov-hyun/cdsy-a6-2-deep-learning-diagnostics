@@ -28,6 +28,7 @@ def run():
     for mode in ("Linear-probe", "Full-tune"):
         curve, epoch, _ = fit(mode, small)
         history.extend(curve)
+        # 8장·32장 실험에서 각각 Validation 손실이 가장 낮은 epoch를 골라 같은 표에 기록한다.
         for n, best in [
             (8, curve[epoch - 1]),
             (

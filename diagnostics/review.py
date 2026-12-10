@@ -54,6 +54,7 @@ OBSERVATIONS = {
 
 
 def sample_errors(rows, model, n=30):
+    # 대표 모델의 실제 Validation 오답만 후보로 삼고 같은 이미지가 두 번 뽑히지 않게 한다.
     errors = [
         r
         for r in rows
@@ -68,6 +69,7 @@ def sample_errors(rows, model, n=30):
 
 
 def pixels(rows):
+    # Validation ID의 숫자 부분은 원본 Train 인덱스다. 모델 입력으로 확대하기 전의 픽셀을 읽는다.
     raw = read_idx("train-images-idx3-ubyte.gz")
     return {
         r["image_id"]: Image.fromarray(raw[int(r["image_id"].split("-")[1])])
@@ -90,6 +92,7 @@ def gallery(rows, images, path, group_key=None):
             ),
         )
     )
+    # 태그가 주어지면 같은 원인끼리 묶고, 태그가 없는 원본 갤러리는 표본 전체를 한 그룹으로 그린다.
     groups = {}
     for row in rows:
         key = (
@@ -109,6 +112,7 @@ def gallery(rows, images, path, group_key=None):
         d.rectangle((0, top, canvas.width, top + 26), fill="#1f4953")
         d.text((8, top + 6), key, fill="white")
         top += 30
+        # 정답·예측·확률을 원본 이미지 옆에 표시한다. 같은 행의 ID로 CSV의 사례를 찾을 수 있다.
         for i, r in enumerate(members):
             x, y = (i % cols) * cell_w, top + (i // cols) * cell_h
             im = images[r["image_id"]].resize((70, 70), Image.Resampling.NEAREST)
@@ -132,6 +136,7 @@ def build():
         img.save(OUT / "images" / f"{key}.png")
     write_csv(OUT / "cases.csv", rows)
     gallery(rows, images, OUT / "gallery.png")
+    # 검토 화면 하나만 내려받아도 모든 원본이 보이도록 이미지와 예측 정보를 HTML에 함께 넣는다.
     records = []
     for r in rows:
         buf = io.BytesIO()
@@ -151,6 +156,7 @@ def build():
 
 
 def fingerprint(rows):
+    # 같은 사례 목록은 같은 식별값을 갖는다. 다른 실험에서 내려받은 응답을 잘못 합치는 일을 막는다.
     blob = json.dumps(rows, ensure_ascii=True, sort_keys=True).encode()
     return hashlib.sha256(blob).hexdigest()[:20]
 
@@ -163,6 +169,7 @@ def validate(rows, payload):
         raise ValueError(
             "현재 실험과 일치하고 본인이 직접 확인한 검토 파일이 필요합니다."
         )
+    # 개수만 같아도 다른 사진을 검토했을 수 있으므로, 응답 ID 전체가 현재 표본과 일치하는지 확인한다.
     answers = payload.get("answers", {})
     if (
         len(rows) < 30

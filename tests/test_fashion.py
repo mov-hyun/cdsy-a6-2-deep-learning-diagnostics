@@ -21,6 +21,7 @@ def test_stratified_splits_disjoint_and_reproducible():
 
 def test_prepare_does_not_change_evaluation_inputs():
     x = torch.rand(4, 1, 64, 64)
+    # 증강 전의 입력을 별도로 보관해 원본 텐서까지 바뀌는지 검사한다.
     start = x.clone()
     assert prepare(x).shape == (4, 3, 64, 64)
     torch.testing.assert_close(prepare(x), prepare(start))

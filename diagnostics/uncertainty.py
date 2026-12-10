@@ -17,7 +17,9 @@ def paired_gain(base, model, block=10, draws=5000, seed=136002):
     starts = np.random.default_rng(seed).integers(
         n, size=(draws, (n + block - 1) // block)
     )
+    # 시작일마다 연속된 날짜 묶음을 뽑는다. 끝에 닿으면 처음으로 돌아가며 원래 평가일 수만큼 남긴다.
     indices = ((starts[:, :, None] + np.arange(block)) % n).reshape(draws, -1)[:, :n]
+    # 두 모델에 같은 날짜 묶음을 적용해야 쉬운 날과 어려운 날의 차이를 모델 효과와 혼동하지 않는다.
     gains = (1 - model[indices].mean(1) / base[indices].mean(1)) * 100
     return np.quantile(gains, [0.025, 0.975]).tolist()
 

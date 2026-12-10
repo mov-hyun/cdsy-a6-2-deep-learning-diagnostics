@@ -13,12 +13,14 @@ from .series import fit, standardize
 class LevelRNN(nn.Module):
     def __init__(self, name, hidden):
         super().__init__()
+        # 세 모델의 입력과 은닉 크기는 같게 두고, 과거 정보를 갱신하는 순환 셀만 바꾼다.
         cls = {"RNN": nn.RNN, "GRU": nn.GRU, "LSTM": nn.LSTM}[name]
         self.cell = cls(1, hidden, batch_first=True)
         self.head = nn.Linear(hidden, 1)
 
     def forward(self, x):
         states, _ = self.cell(x)
+        # 마지막 관측일의 은닉 상태를 다음 관측일의 환율 예측값 하나로 변환한다.
         return self.head(states[:, -1]).squeeze(-1)
 
 
@@ -36,6 +38,7 @@ def run():
             name, x, target, splits, mean, sd, save=False, model_builder=LevelRNN
         )
         history.extend(curve)
+        # 은닉 크기가 같아도 게이트 수에 따라 학습할 파라미터 수가 달라져 비교표에 함께 기록한다.
         params = sum(p.numel() for p in model.parameters())
         with torch.no_grad():
             for split, idx in splits.items():

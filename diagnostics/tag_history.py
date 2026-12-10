@@ -25,6 +25,7 @@ def build(annotations, target, vision, origin):
         for r in read_csv(vision / "history.csv")
         if r["model"] == selected
     }
+    # 검토 태그는 이미지 ID에 고정한다. 각 epoch에서 변하는 것은 그 이미지에 대한 모델의 예측이다.
     ids = {r["image_id"]: r for r in annotations}
     if (
         len(ids) != len(annotations)
@@ -41,6 +42,7 @@ def build(annotations, target, vision, origin):
         by_id = {r["image_id"]: r for r in subset}
         if len(by_id) != len(subset) or not ids.keys() <= by_id.keys():
             raise ValueError("epoch별 Validation 예측과 태그의 이미지 ID 불일치")
+        # 선택 epoch의 예측이 검토 당시와 다르면 서로 다른 모델 실행에서 나온 자료일 수 있다.
         for i, r in ids.items():
             if (
                 by_id[i]["actual"] != r["actual"]
@@ -52,6 +54,7 @@ def build(annotations, target, vision, origin):
             if not group:
                 continue  # 분모 0인 범주는 오류율을 정의할 수 없다.
             n = len(group)
+            # 분모는 해당 그룹의 이미지 수다. 최종 오분류에서 고른 표본이므로 태그별 비율을 전체 오류율로 해석할 수 없다.
             errors = sum(by_id[i]["actual"] != by_id[i]["predicted"] for i in group)
             stats.append(
                 {

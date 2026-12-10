@@ -90,5 +90,6 @@ def test_observation_choices_are_shared_and_do_not_change_review_version():
     phrases = [s for options in data["observations"].values() for s in options]
     assert len(phrases) == len(set(phrases))
     assert all(s.strip() for s in phrases)
+    # 공통 관찰 문구는 제공하되 특정 사진의 사람 태그나 근거가 미리 채워지지 않았는지 검사한다.
     assert all("note" not in row and "tag" not in row for row in data["rows"])
     assert data["version"] == review.fingerprint(read_csv(review.OUT / "cases.csv"))

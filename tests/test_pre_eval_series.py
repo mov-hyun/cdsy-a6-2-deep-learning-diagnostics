@@ -13,6 +13,7 @@ def test_regime_is_known_before_the_forecast_and_cutoffs_are_frozen():
     t = len(rates) - 50
     vol, cuts, bins = classify(rates, train_end)
     changed = rates.copy()
+    # 대상일 이후의 환율을 바꿔도 그날 예측에 사용할 변동성 구간은 그대로여야 한다.
     changed[t:] *= 1.9
     v2, c2, b2 = classify(changed, train_end)
     np.testing.assert_equal(cuts, c2)
@@ -85,6 +86,7 @@ def test_regime_uncertainty_keeps_date_pairs_and_uses_all_test_dates():
     for r in saved:
         assert float(r["gain_pct"]) == pytest.approx(original[r["regime"]])
         assert int(r["valid_draws"]) == 5000
+    # 두 예측이 매일 같으면 어떤 날짜 블록을 뽑더라도 개선율과 표준오차가 모두 0이다.
     same = [dict(r, forecast=r["naive"]) for r in rows]
     for r in volatility_intervals(same, draws=100):
         assert (r["se_pct_points"], r["low_95_pct"], r["high_95_pct"]) == (0, 0, 0)

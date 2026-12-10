@@ -15,6 +15,7 @@ def classify(rates, train_end):
     # 당일 환율은 정답을 채점할 때만 본다.
     changes = np.r_[np.nan, 100 * np.diff(np.log(rates))]
     volatility = lag_windows(changes).std(axis=1)
+    # 변화율 20개에 필요한 관측값은 21개다. 이력이 충분한 Train 날짜에서만 낮음·중간·높음의 경계를 정한다.
     cuts = np.quantile(volatility[21:train_end], [1 / 3, 2 / 3])
     return volatility, cuts, np.searchsorted(cuts, volatility, side="right")
 
@@ -54,11 +55,13 @@ def volatility_intervals(daily, *, block=10, draws=5000, seed=136002):
     out = []
     for name in ("Low", "Middle", "High"):
         member = regimes == name
+        # 연속된 날짜 블록을 먼저 뽑고 그 안에서 해당 구간의 날짜만 골라 두 모델의 오차를 짝지어 비교한다.
         mask = member[idx]
         den = (mask * a[idx]).sum(axis=1)
         keep = den > 0
         if not member.any() or keep.sum() < 2 or a[member].sum() <= 0:
             raise ValueError("변동성 구간의 유효 표본이 부족합니다.")
+        # 두 모델의 평가일 수가 같으므로 절대오차 합의 비율은 MAE의 비율과 같다.
         gains = 100 * (1 - (mask * b[idx]).sum(axis=1)[keep] / den[keep])
         lo, hi = np.quantile(gains, [0.025, 0.975])
         out.append(
@@ -90,6 +93,7 @@ def run():
     daily = []
     names = ("Low", "Middle", "High")
     for i in splits["Test"]:
+        # 배열 위치 대신 날짜를 키로 연결해 각 예측을 실제로 평가한 날의 환율과 비교한다.
         row = pred[dates[i]]
         if float(row["actual"]) != y[i]:
             raise ValueError("환율 날짜와 예측값의 정답 불일치")

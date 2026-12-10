@@ -43,11 +43,13 @@ def run():
             }
         )
 
+    # 먼저 넓게 떨어진 학습률 세 개를 두 은닉 크기에서 비교한다.
     for hidden in (8, 24):
         for lr in (0.0002, 0.002, 0.02):
             trial("coarse", lr, hidden)
     coarse = rows.copy()
     best = min(coarse, key=lambda r: r["validation_MAE"])
+    # 첫 단계에서 고른 은닉 크기를 고정하고 가장 좋았던 학습률의 주변만 더 살펴본다.
     for multiplier in (0.5, 2.0):
         trial("fine", best["lr"] * multiplier, best["hidden"])
     winner = min(rows, key=lambda r: r["validation_MAE"])

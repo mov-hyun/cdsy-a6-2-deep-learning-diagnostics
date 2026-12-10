@@ -15,6 +15,7 @@ def loss_curves(history, models, path, unit):
         squeeze=False,
         constrained_layout=True,
     )
+    # 모델마다 한 칸을 배정하고 같은 축에 Train과 Validation 손실을 그려 두 곡선의 격차를 보여 준다.
     for ax, name in zip(axes.flat, models):
         rows = [r for r in history if r["model"] == name]
         for split, color in (("Train", "#267080"), ("Validation", "#a54a34")):

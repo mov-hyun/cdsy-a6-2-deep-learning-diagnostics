@@ -32,10 +32,12 @@ def read_idx(name):
         if hashlib.sha256(content).hexdigest() != FILES[name]:
             raise ValueError(f"다운로드한 원본 체크섬 불일치: {name}")
         path.write_bytes(content)
+    # 캐시에 있는 파일도 해시를 확인해 일부만 내려받은 파일이나 다른 버전을 걸러낸다.
     content = path.read_bytes()
     if hashlib.sha256(content).hexdigest() != FILES[name]:
         raise ValueError(f"로컬 원본 체크섬 불일치: {path}")
     raw = gzip.decompress(content)
+    # IDX 헤더의 첫 두 정수는 파일 종류와 표본 수다. 이미지 파일에만 높이와 너비가 뒤따른다.
     magic, n = struct.unpack(">II", raw[:8])
     if magic == 2051:
         h, w = struct.unpack(">II", raw[8:16])
@@ -50,6 +52,7 @@ def split_ids(train_labels, test_labels, seed=SEED, counts=(32, 64, 100)):
     a, b, c = counts
     rows = []
     for class_id, name in LABELS.items():
+        # 같은 클래스 안에서 원본 인덱스를 한 번 섞은 뒤 서로 겹치지 않는 두 구간을 Train과 Validation에 배정한다.
         source = rng.permutation(np.flatnonzero(train_labels == class_id))
         test = rng.permutation(np.flatnonzero(test_labels == class_id))
         if not 0 < a < 50 or len(source) < a + b or len(test) < c:
@@ -82,11 +85,13 @@ def load_data():
     data = {}
     for split in ("Train", "Validation", "Test"):
         items = [r for r in rows if r["split"] == split]
+        # 같은 순서로 픽셀, 정답, 원본 ID를 묶어 이후 오분류를 실제 이미지까지 추적할 수 있게 한다.
         raw = np.stack([arrays[r["source"]][r["index"]] for r in items])
         images = torch.from_numpy(raw).unsqueeze(1).float() / 255
         images = F.interpolate(
             images, size=(64, 64), mode="bilinear", align_corners=False
         )
+        # 원본 라벨 번호가 불연속이므로 분류기의 다섯 출력에 맞춰 정답을 0~4로 다시 매긴다.
         targets = torch.tensor([NAMES.index(r["label"]) for r in items])
         data[split] = images, targets, items
     return data, rows
