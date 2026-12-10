@@ -69,3 +69,22 @@ def test_scaler_transform_is_fixed():
     np.testing.assert_equal(scaler.transform(np.array([2.0, 4.0])), [0.0, 2.0])
     with pytest.raises(ValueError):
         RateScaler.fit(np.ones(3))
+
+
+def test_regime_uncertainty_keeps_date_pairs_and_uses_all_test_dates():
+    from diagnostics.series_regimes import volatility_intervals
+
+    rows = read_csv(OUT / "regime_daily.csv")
+    saved = read_csv(OUT / "regime_intervals.csv")
+    assert sum(int(r["n"]) for r in saved) == len(rows) == 350
+    original = {
+        r["bucket"]: float(r["mae_gain_pct"])
+        for r in read_csv(OUT / "regime_metrics.csv")
+        if r["group"] == "volatility"
+    }
+    for r in saved:
+        assert float(r["gain_pct"]) == pytest.approx(original[r["regime"]])
+        assert int(r["valid_draws"]) == 5000
+    same = [dict(r, forecast=r["naive"]) for r in rows]
+    for r in volatility_intervals(same, draws=100):
+        assert (r["se_pct_points"], r["low_95_pct"], r["high_95_pct"]) == (0, 0, 0)

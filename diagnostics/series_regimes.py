@@ -37,6 +37,46 @@ def summarize(label, pairs, group):
     }
 
 
+def volatility_intervals(daily, *, block=10, draws=5000, seed=136002):
+    """날짜 블록 전체를 함께 뽑은 뒤 각 반복 안에서 변동성별 MAE 차이를 계산한다."""
+    n = len(daily)
+    if not 1 <= block <= n or draws < 2:
+        raise ValueError("관측일 수, 블록 길이와 반복 수를 확인하세요.")
+    rng = np.random.default_rng(seed)
+    starts = rng.integers(n, size=(draws, (n + block - 1) // block))
+    idx = ((starts[:, :, None] + np.arange(block)) % n).reshape(draws, -1)[:, :n]
+    actual = np.array([float(r["actual"]) for r in daily])
+    a, b = [
+        np.abs(np.array([float(r[k]) for r in daily]) - actual)
+        for k in ("naive", "forecast")
+    ]
+    regimes = np.array([r["regime"] for r in daily])
+    out = []
+    for name in ("Low", "Middle", "High"):
+        member = regimes == name
+        mask = member[idx]
+        den = (mask * a[idx]).sum(axis=1)
+        keep = den > 0
+        if not member.any() or keep.sum() < 2 or a[member].sum() <= 0:
+            raise ValueError("변동성 구간의 유효 표본이 부족합니다.")
+        gains = 100 * (1 - (mask * b[idx]).sum(axis=1)[keep] / den[keep])
+        lo, hi = np.quantile(gains, [0.025, 0.975])
+        out.append(
+            {
+                "regime": name,
+                "n": int(member.sum()),
+                "gain_pct": 100 * (1 - b[member].sum() / a[member].sum()),
+                "se_pct_points": gains.std(ddof=1),
+                "low_95_pct": lo,
+                "high_95_pct": hi,
+                "block_days": block,
+                "valid_draws": int(keep.sum()),
+                "seed": seed,
+            }
+        )
+    return out
+
+
 def run():
     dates, y = load_rates()
     splits = target_indices(len(y))
@@ -74,6 +114,7 @@ def run():
         summarize(q, list(rows), "quarter")
         for q, rows in groupby(daily, lambda r: r["quarter"])
     )
+    write_csv(OUT / "regime_intervals.csv", volatility_intervals(daily))
     write_csv(OUT / "regime_daily.csv", daily)
     write_csv(OUT / "regime_metrics.csv", summaries)
     write_json(

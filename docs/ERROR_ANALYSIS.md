@@ -14,7 +14,7 @@
 ## 사람이 직접 검토하는 방법
 
 1. [검토 화면 HTML](../results/review/review.html)을 내려받아 브라우저로 연다. 이미지 30장이 파일에 포함되어 있어 인터넷이나 Python이 필요 없다. GitHub에서 코드가 보이면 파일의 다운로드 버튼을 사용한다.
-2. 각 이미지에 원인 태그 하나와 눈으로 확인한 근거를 입력한다. 원인을 구분하기 어려울 땐 ‘판단 유보’와 그 이유를 적는다. AI 초안은 입력란에 미리 채우지 않는다.
+2. 각 이미지에서 **내가 관찰한 내용**을 하나 고르면 태그와 근거가 함께 입력된다. 문구가 맞지 않으면 태그와 근거를 직접 작성하거나 수정한다. 문구 목록은 모든 사진에서 동일하며 선택 전에는 빈칸이다. 원인을 구분하기 어려울 땐 ‘판단 유보’와 그 이유를 적는다. AI 초안은 입력란에 미리 채우지 않는다.
 3. 직접 확인란을 선택하고 JSON을 내려받는다. 채팅에 파일을 첨부하거나 저장소 루트에서 다음 명령을 실행한다.
 
 ```bash
@@ -53,3 +53,16 @@ python -m diagnostics.review --import-file ~/Downloads/a6-2-human-review.json
 ![고정된 오분류 표본의 태그별 오류율과 전체 Train·Validation 손실](../results/review/ai_draft/tag_epoch.png)
 
 [태그별 분모·오답 수·오류율·손실 CSV](../results/review/ai_draft/tag_epoch_metrics.csv) · [교차 분석 코드](../diagnostics/tag_history.py). 사람 검토 JSON을 가져오면 같은 코드가 실제 사람 태그로 `results/review/human/tag_epoch_metrics.csv`와 `tag_epoch.png`도 생성한다.
+
+## 소매와 목선을 보존하는 변환을 적용했을 때
+
+같은 Train 160장과 Validation 320장을 사용한 두 전체 미세 조정 실험을 이미지 ID로 다시 비교했다. 변환은 Train에서만 좌우 반전과 좌우·상하 최대 2픽셀 이동을 사용했다. 두 실험 모두 Validation 손실로 선택한 체크포인트는 epoch 4였다.
+
+| Validation 지표 | 기본 전체 미세 조정 | 반전·위치 이동 추가 |
+|---|---:|---:|
+| Shirt를 맞힌 수 / 실제 Shirt | 14/64 (21.9%) | 23/64 (35.9%) |
+| Shirt를 T-shirt로 예측한 수 | 11/64 | 11/64 |
+| 다섯 클래스 macro F1 | 0.667 | 0.690 |
+| 전체 교차 엔트로피 | 0.974 | 1.017 |
+
+셔츠를 맞힌 수는 9장 늘었지만, 가장 우려한 Shirt → T-shirt 혼동 건수는 줄지 않았다. 이 변환만으로 그 혼동이 해결됐다고 볼 수 없다. 기존 [개별 예측](../results/vision/predictions.csv)과 [분할별 손실](../results/vision/metrics.csv)을 이용한 사후 비교이며, 밝기 변환과 어려운 학습 사례 추가는 아직 시험하지 않았다.
