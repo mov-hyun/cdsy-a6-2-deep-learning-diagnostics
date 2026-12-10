@@ -44,15 +44,15 @@ class RateGRU(nn.Module):
         return y if self.mode == "GRU" else x[:, -1, 0] + y
 
 
-def fit(name, x, y, splits, mean, sd):
+def fit(name, x, y, splits, mean, sd, *, lr=.002, hidden=16, epochs=25, save=True):
     torch.manual_seed(SEED)
-    model = RateGRU(name)
-    optimizer = torch.optim.Adam(model.parameters(), lr=.002)
+    model = RateGRU(name, hidden)
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     criterion = nn.MSELoss()
     train = torch.as_tensor(splits["Train"])
     generator = torch.Generator().manual_seed(SEED)
     best, history = float("inf"), []
-    for epoch in range(1, 26):
+    for epoch in range(1, epochs+1):
         model.train()
         for batch in train[torch.randperm(len(train), generator=generator)].split(64):
             optimizer.zero_grad()
@@ -75,7 +75,8 @@ def fit(name, x, y, splits, mean, sd):
     model.load_state_dict(state)
     folder = ROOT / "checkpoints"
     folder.mkdir(exist_ok=True)
-    torch.save(dict(state=state, mode=name, mean=mean, sd=sd, window=WINDOW), folder / f"{name}.pt")
+    if save:
+        torch.save(dict(state=state, mode=name, mean=mean, sd=sd, window=WINDOW), folder / f"{name}.pt")
     return model.eval(), best_epoch, history
 
 

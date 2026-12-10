@@ -1,0 +1,13 @@
+{
+  "winner": {
+    "stage": "coarse",
+    "lr": 0.02,
+    "hidden": 24,
+    "best_epoch": 4,
+    "validation_MAE": 0.004137157731848323
+  },
+  "coarse_marginal_range": {
+    "lr": 5.942751062706919e-06,
+    "hidden": 9.209669623944441e-07
+  }
+}

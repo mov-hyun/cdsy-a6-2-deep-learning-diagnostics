@@ -41,3 +41,13 @@
 시드와 평가 구간은 각각 하나다. 같은 날짜의 오차를 짝지어 연속 10일 단위로 재표집한 [95% 구간](../results/series/uncertainty.json)은 MAE 개선율 0%를 포함한다. 한 구간에서 관측한 +0.23%만으로 다른 기간에도 우세하다고 말할 수 없다. 다음 검증에서는 기원을 옮겨 가며 여러 Test 구간을 평가할 수 있다.
 
 [모든 구간의 지표 및 개선율](../results/series/metrics.csv) · [학습 곡선 원자료](../results/series/history.csv) · [예측일 분할 경계](../results/series/split.json) · [신경망 예측값](../results/series/gru_predictions.csv)
+
+## 보너스 실험
+
+Attention 모델은 마지막 은닉 상태 대신 20개 은닉 상태에 학습된 가중치를 곱해 합산한다. 기본 잔차 GRU보다 Test RMSE는 약간 낮았고 MAE는 약간 높았다.
+
+별도의 coarse-to-fine 실험은 Test 시작 전까지의 데이터만 읽어 잔차 GRU의 학습률과 은닉 크기를 비교했다. 각 후보에 12 epoch를 배정하고 Validation MAE가 가장 낮은 epoch를 사용했다. 먼저 학습률 3개와 은닉 크기 2개의 조합을 비교하고, 선택된 학습률의 절반·두 배를 추가했다. 최저 Validation MAE는 학습률 0.02, 은닉 크기 24의 0.0041372였다. 첫 단계에서 상대 요인을 평균 낸 MAE의 최대−최소 차이는 학습률 0.00000594, 은닉 크기 0.00000092였다. 이 작은 탐색 범위에서는 학습률에 따른 변화가 더 컸다. 이 추가 탐색으로 본 비교의 대표 모델이나 Test 결과를 교체하지 않았다.
+
+![두 단계의 Validation 탐색 결과](../results/series/tuning.png)
+
+[탐색 결과표](../results/series/tuning.csv) · [오차 재표집 방법](../diagnostics/uncertainty.py)
