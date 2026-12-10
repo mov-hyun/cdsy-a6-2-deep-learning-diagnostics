@@ -1,4 +1,5 @@
 """두 트랙이 공통으로 쓰는 파일 및 그래프 설정."""
+
 import csv
 import json
 import os

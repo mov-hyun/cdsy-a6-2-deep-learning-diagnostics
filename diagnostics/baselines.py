@@ -1,4 +1,5 @@
 """환율의 다음 관측일을 예측하는 베이스라인. python -m diagnostics.baselines"""
+
 from datetime import date
 
 import numpy as np
@@ -15,7 +16,9 @@ def load_rates(path=DATA):
     valid = [r for r in rows if r["DEXUSEU"].strip() not in {"", ".", "NA"}]
     dates = np.array([r["observation_date"] for r in valid])
     values = np.array([float(r["DEXUSEU"]) for r in valid])
-    if not all(date.fromisoformat(d) for d in dates) or not np.all(dates[1:] > dates[:-1]):
+    if not all(date.fromisoformat(d) for d in dates) or not np.all(
+        dates[1:] > dates[:-1]
+    ):
         raise ValueError("날짜는 중복 없이 오름차순이어야 합니다.")
     if not (np.isfinite(values) & (values > 0)).all():
         raise ValueError("환율은 유한한 양수여야 합니다.")
@@ -27,8 +30,11 @@ def target_indices(n, window=WINDOW):
     train_end, valid_end = n * 7 // 10, n * 8 // 10
     if not 0 < window < train_end < valid_end < n:
         raise ValueError("분할에 필요한 관측치가 부족합니다.")
-    return {"Train": np.arange(window, train_end),
-            "Validation": np.arange(train_end, valid_end), "Test": np.arange(valid_end, n)}
+    return {
+        "Train": np.arange(window, train_end),
+        "Validation": np.arange(train_end, valid_end),
+        "Test": np.arange(valid_end, n),
+    }
 
 
 def lag_windows(values, window=WINDOW):
@@ -45,13 +51,18 @@ def scores(actual, predicted):
     if not np.isfinite(actual).all() or not np.isfinite(predicted).all():
         raise ValueError("평가 구간의 결측값을 확인하세요.")
     error = predicted - actual
-    return {"MAE": float(np.abs(error).mean()), "RMSE": float(np.sqrt((error**2).mean())),
-            "MAPE": float(100 * np.abs(error / actual).mean())}
+    return {
+        "MAE": float(np.abs(error).mean()),
+        "RMSE": float(np.sqrt((error**2).mean())),
+        "MAPE": float(100 * np.abs(error / actual).mean()),
+    }
 
 
 def forecasts(windows):
-    return {"Naive": windows[:, -1], **{f"SMA-{k}": windows[:, -k:].mean(axis=1)
-                                        for k in (5, 10, 20)}}
+    return {
+        "Naive": windows[:, -1],
+        **{f"SMA-{k}": windows[:, -k:].mean(axis=1) for k in (5, 10, 20)},
+    }
 
 
 def run():
@@ -61,13 +72,37 @@ def run():
     metrics, predictions = [], []
     for model, predicted in forecasts(windows).items():
         for split, idx in splits.items():
-            metrics.append(dict(model=model, split=split, n=len(idx), **scores(values[idx], predicted[idx])))
-            predictions.extend(dict(date=dates[t], split=split, model=model, actual=values[t],
-                                    predicted=predicted[t]) for t in idx)
+            metrics.append(
+                dict(
+                    model=model,
+                    split=split,
+                    n=len(idx),
+                    **scores(values[idx], predicted[idx]),
+                )
+            )
+            predictions.extend(
+                {
+                    "date": dates[t],
+                    "split": split,
+                    "model": model,
+                    "actual": values[t],
+                    "predicted": predicted[t],
+                }
+                for t in idx
+            )
     write_csv(OUT / "baseline_metrics.csv", metrics)
     write_csv(OUT / "baseline_predictions.csv", predictions)
-    write_json(OUT / "split.json", {key: {"first_target": dates[ix[0]], "last_target": dates[ix[-1]],
-                                         "n_targets": len(ix)} for key, ix in splits.items()})
+    write_json(
+        OUT / "split.json",
+        {
+            key: {
+                "first_target": dates[ix[0]],
+                "last_target": dates[ix[-1]],
+                "n_targets": len(ix),
+            }
+            for key, ix in splits.items()
+        },
+    )
     print(*(r for r in metrics if r["split"] == "Test"), sep="\n")
 
 

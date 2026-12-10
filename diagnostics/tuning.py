@@ -1,4 +1,5 @@
 """보너스 실험. 사전에 정한 기본 비교를 유지하고 Validation만으로 근방을 탐색한다."""
+
 import numpy as np
 import torch
 
@@ -18,37 +19,75 @@ def run():
     x = torch.tensor(lag_windows(z), dtype=torch.float32).unsqueeze(-1)
     y = torch.tensor(z, dtype=torch.float32)
     rows = []
+
     def trial(stage, lr, hidden):
-        _, epoch, curve = fit("Residual-GRU", x, y, splits, mean, sd, lr=lr, hidden=hidden,
-                              epochs=12, save=False)
-        rows.append(dict(stage=stage, lr=lr, hidden=hidden, best_epoch=epoch,
-                         validation_MAE=min(r["validation_MAE"] for r in curve)))
-    for hidden in (8,24):
-        for lr in (.0002,.002,.02):
-            trial("coarse",lr,hidden)
+        _, epoch, curve = fit(
+            "Residual-GRU",
+            x,
+            y,
+            splits,
+            mean,
+            sd,
+            lr=lr,
+            hidden=hidden,
+            epochs=12,
+            save=False,
+        )
+        rows.append(
+            {
+                "stage": stage,
+                "lr": lr,
+                "hidden": hidden,
+                "best_epoch": epoch,
+                "validation_MAE": min(r["validation_MAE"] for r in curve),
+            }
+        )
+
+    for hidden in (8, 24):
+        for lr in (0.0002, 0.002, 0.02):
+            trial("coarse", lr, hidden)
     coarse = rows.copy()
-    best = min(coarse, key=lambda r:r["validation_MAE"])
-    for multiplier in (.5,2.):
-        trial("fine",best["lr"]*multiplier,best["hidden"])
-    winner = min(rows,key=lambda r:r["validation_MAE"])
+    best = min(coarse, key=lambda r: r["validation_MAE"])
+    for multiplier in (0.5, 2.0):
+        trial("fine", best["lr"] * multiplier, best["hidden"])
+    winner = min(rows, key=lambda r: r["validation_MAE"])
     # 같은 조건에 대한 주변 평균의 범위를 비교한다. 탐색 범위와 단일 시드 안에서만 해석한다.
     effects = {}
-    for key in ("lr","hidden"):
-        means = [np.mean([r["validation_MAE"] for r in coarse if r[key]==v]) for v in {r[key] for r in coarse}]
-        effects[key] = float(max(means)-min(means))
-    write_csv(OUT/"tuning.csv",rows)
-    write_json(OUT/"tuning.json",dict(winner=winner, coarse_marginal_range=effects))
-    fig,ax = plt.subplots(figsize=(7,3.7),constrained_layout=True)
-    for width in (8,24):
-        points = [r for r in coarse if r["hidden"]==width]
-        ax.plot([r["lr"] for r in points],[r["validation_MAE"] for r in points],
-                marker="o",label=f"Coarse, hidden={width}")
-    points = rows[len(coarse):]
-    ax.scatter([r["lr"] for r in points],[r["validation_MAE"] for r in points],
-               marker="*",s=95,color="#b05a39",label=f"Fine, hidden={best['hidden']}")
-    ax.set(xscale="log",xlabel="Learning rate (log scale)",ylabel="Validation MAE (USD per EUR)")
+    for key in ("lr", "hidden"):
+        means = [
+            np.mean([r["validation_MAE"] for r in coarse if r[key] == v])
+            for v in {r[key] for r in coarse}
+        ]
+        effects[key] = float(max(means) - min(means))
+    write_csv(OUT / "tuning.csv", rows)
+    write_json(
+        OUT / "tuning.json", {"winner": winner, "coarse_marginal_range": effects}
+    )
+    fig, ax = plt.subplots(figsize=(7, 3.7), constrained_layout=True)
+    for width in (8, 24):
+        points = [r for r in coarse if r["hidden"] == width]
+        ax.plot(
+            [r["lr"] for r in points],
+            [r["validation_MAE"] for r in points],
+            marker="o",
+            label=f"Coarse, hidden={width}",
+        )
+    points = rows[len(coarse) :]
+    ax.scatter(
+        [r["lr"] for r in points],
+        [r["validation_MAE"] for r in points],
+        marker="*",
+        s=95,
+        color="#b05a39",
+        label=f"Fine, hidden={best['hidden']}",
+    )
+    ax.set(
+        xscale="log",
+        xlabel="Learning rate (log scale)",
+        ylabel="Validation MAE (USD per EUR)",
+    )
     ax.legend()
-    fig.savefig(OUT/"tuning.png",dpi=140)
+    fig.savefig(OUT / "tuning.png", dpi=140)
     plt.close(fig)
 
 
