@@ -92,9 +92,11 @@ def run():
         ),
         key=lambda r: -float(r["confidence"]),
     )
-    write_csv(OUT / "high_confidence_errors.csv", queue) if queue else (
-        OUT / "high_confidence_errors.csv"
-    ).write_text("model,split,image_id,actual,predicted,confidence\n")
+    queue_path = OUT / "high_confidence_errors.csv"
+    if queue:
+        write_csv(queue_path, queue)
+    else:
+        queue_path.write_text("model,split,image_id,actual,predicted,confidence\n")
     classes, means = [], []
     for mode in MODES:
         for split in ("Validation", "Test"):

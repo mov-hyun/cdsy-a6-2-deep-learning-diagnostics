@@ -17,7 +17,9 @@ EN = {
 
 def build(annotations, target, vision, origin):
     traces = read_csv(vision / "validation_epoch_predictions.csv")
-    selected = json.loads((vision / "selection.json").read_text())["selected"]
+    selection = json.loads((vision / "selection.json").read_text())
+    selected = selection["selected"]
+    selected_epoch = selection["best_epochs"][selected]
     history = {
         int(r["epoch"]): r
         for r in read_csv(vision / "history.csv")
@@ -40,7 +42,11 @@ def build(annotations, target, vision, origin):
         if len(by_id) != len(subset) or not ids.keys() <= by_id.keys():
             raise ValueError("epoch별 Validation 예측과 태그의 이미지 ID 불일치")
         for i, r in ids.items():
-            if by_id[i]["actual"] != r["actual"] or selected != r["model"]:
+            if (
+                by_id[i]["actual"] != r["actual"]
+                or selected != r["model"]
+                or (epoch == selected_epoch and by_id[i]["predicted"] != r["predicted"])
+            ):
                 raise ValueError("태그 출처와 추적 실험 불일치")
         for tag, group in [*groups.items(), ("전체 Validation", set(by_id))]:
             if not group:

@@ -65,6 +65,8 @@ validation = scaler.transform(rates[train_end:test_start])
 test = scaler.transform(rates[test_start:])          # 뒤 구간에서는 재학습하지 않는다
 ```
 
+<a id="recurrent-cells"></a>
+
 ## 일반 RNN·GRU·LSTM 비교
 
 세 모델 모두 순환신경망이다. 비교 실험에서는 **환율 수준**을 직접 예측한다. 입력 20일, 은닉 크기 16, 단층, 배치 64, Adam 학습률 0.002, 최대 25 epoch와 시드를 고정했다. 각 모델의 Validation MAE가 가장 낮은 epoch를 선택했다. 이 비교는 기존 잔차 GRU를 재선정하는 절차에 포함하지 않았다.
@@ -94,3 +96,5 @@ Test MAE 기준 Naive(0.003227)보다 일반 RNN은 16.03%, GRU는 5.53%, LSTM�
 ![직전 변동성 및 달력 분기별 Test 오차](../results/series/regime_mae.png)
 
 [분기별·변동성별 전체 표](../results/series/regime_metrics.csv) · [대상일별 특성과 오차 계산 원자료](../results/series/regime_daily.csv) · [10일 블록 5,000회 재표집 구간 −0.288%~+0.739%](../results/series/uncertainty.json)
+
+[편향·분산 수치 기준, 진단 요약과 후속 조치](DIAGNOSIS.md)

@@ -203,6 +203,10 @@ def finalize(path):
     target = OUT / "human"
     images = saved_images(rows)
     target.mkdir(exist_ok=True)
+    from .tag_history import build as build_tag_history
+
+    # 실험·이미지·선택 epoch의 예측이 모두 일치한 뒤 사람 검토 표를 저장한다.
+    build_tag_history(rows, target, VISION, "human_confirmed")
     write_csv(target / "error_analysis.csv", rows)
     counts = Counter(r["tag"] for r in rows)
     write_csv(
@@ -213,9 +217,6 @@ def finalize(path):
         ],
     )
     gallery(rows, images, target / "tag_gallery.png", "tag")
-    from .tag_history import build as build_tag_history
-
-    build_tag_history(rows, target, VISION, "human_confirmed")
     print(f"{len(rows)}건 확인 완료 · {target}")
 
 

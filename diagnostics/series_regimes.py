@@ -78,7 +78,11 @@ def run():
     write_csv(OUT / "regime_metrics.csv", summaries)
     write_json(
         OUT / "regime_definition.json",
-        {"model": model, "past_observed_returns": 20, "train_tertiles_pct": cuts.tolist()},
+        {
+            "model": model,
+            "past_observed_returns": 20,
+            "train_tertiles_pct": cuts.tolist(),
+        },
     )
     fig, axes = plt.subplots(1, 2, figsize=(10, 4), constrained_layout=True)
     for ax, group in zip(axes, ("volatility", "quarter"), strict=True):

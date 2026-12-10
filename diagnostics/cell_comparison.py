@@ -55,7 +55,11 @@ def run():
                 )
                 predictions.extend(
                     {
-                        "model": name, "split": split, "date": dates[i], "actual": y[i], "predicted": p
+                        "model": name,
+                        "split": split,
+                        "date": dates[i],
+                        "actual": y[i],
+                        "predicted": p,
                     }
                     for i, p in zip(idx, pred, strict=True)
                 )

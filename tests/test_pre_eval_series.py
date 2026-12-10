@@ -39,7 +39,7 @@ def test_cell_comparison_uses_same_test_dates_and_reproduces_original_gru():
     old = read_csv(OUT / "metrics.csv")
     for split in ("Validation", "Test"):
 
-        def gru(rows):
+        def gru(rows, split=split):
             return next(
                 float(r["MAE"])
                 for r in rows

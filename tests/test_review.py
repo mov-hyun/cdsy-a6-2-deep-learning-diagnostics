@@ -72,5 +72,10 @@ def test_import_builds_human_table_counts_and_gallery_in_temp_folder(
         r["review_status"] == "human_confirmed" for r in records
     )
     assert sum(int(r["n"]) for r in read_csv(tmp_path / "human/tag_counts.csv")) == 30
+    epoch_rows = read_csv(tmp_path / "human/tag_epoch_metrics.csv")
+    assert {r["source"] for r in epoch_rows} == {"human_confirmed"}
+    assert {int(r["epoch"]) for r in epoch_rows} == set(range(1, 9))
+    with Image.open(tmp_path / "human/tag_epoch.png") as image:
+        image.verify()
     with Image.open(tmp_path / "human/tag_gallery.png") as image:
         image.verify()
