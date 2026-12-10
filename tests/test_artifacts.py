@@ -56,3 +56,13 @@ def test_figures_load_and_draft_is_distinct():
     draft=read_csv(RESULTS/"review/ai_draft/error_analysis.csv")
     assert len(draft)==30 and {r["review_status"] for r in draft}=={"AI draft"}
     assert sum(int(r["n"]) for r in read_csv(RESULTS/"review/ai_draft/tag_counts.csv"))==30
+
+
+def test_8shot_is_nested_and_validation_is_held_constant():
+    main=read_csv(VISION/"split.csv")
+    small=read_csv(VISION/"train_8shot.csv")
+    assert len(small)==40 and len(set(r["image_id"] for r in small))==40
+    assert {r["image_id"] for r in small}<={r["image_id"] for r in main if r["split"]=="Train"}
+    assert {r["image_id"] for r in small}.isdisjoint({r["image_id"] for r in main if r["split"]!="Train"})
+    for label in {r["label"] for r in small}:
+        assert sum(r["label"]==label for r in small)==8
