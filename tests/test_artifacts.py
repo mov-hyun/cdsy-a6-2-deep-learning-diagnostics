@@ -1,0 +1,58 @@
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from diagnostics.baselines import DATA, OUT as SERIES, scores
+from diagnostics.common import RESULTS, ROOT, read_csv
+from diagnostics.uncertainty import paired_gain
+
+VISION = RESULTS/"vision"
+
+
+def test_series_metrics_recompute_on_identical_test_dates():
+    source = read_csv(SERIES/"baseline_predictions.csv")+read_csv(SERIES/"gru_predictions.csv")
+    metrics = [r for r in read_csv(SERIES/"metrics.csv") if r["split"]=="Test"]
+    check_dates = None
+    for r in metrics:
+        part = [p for p in source if p["model"]==r["model"] and p["split"]=="Test"]
+        dates = [p["date"] for p in part]
+        if check_dates is None: check_dates=dates
+        assert check_dates==dates and len(dates)==len(set(dates))==350
+        recomputed=scores(*[np.array([float(p[key]) for p in part]) for key in ("actual","predicted")])
+        for k,v in recomputed.items():
+            assert float(r[k])==pytest.approx(v)
+    assert hashlib.sha256(DATA.read_bytes()).hexdigest()=="42d52cb45d7f5490e0a9ea095ecc65e69791ada576f37848defec53b29e9e2cb"
+
+
+def test_selected_checkpoints_and_vision_accuracy():
+    metrics=read_csv(VISION/"metrics.csv")
+    history=read_csv(VISION/"history.csv")
+    preds=read_csv(VISION/"predictions.csv")
+    selection=json.loads((VISION/"selection.json").read_text())
+    assert min(history,key=lambda h:float(h["Validation"]))["model"]==selection["selected"]
+    for row in metrics:
+        model=row["model"]
+        best=min((h for h in history if h["model"]==model),key=lambda h:float(h["Validation"]))
+        assert int(row["epoch"])==int(best["epoch"])
+        subset=[p for p in preds if p["split"]==row["split"] and p["model"]==model]
+        assert len(subset)==len({p["image_id"] for p in subset})==int(row["n"])
+        assert sum(p["actual"]==p["predicted"] for p in subset)/len(subset)==pytest.approx(float(row["accuracy"]))
+        assert all(0 <= float(p["confidence"]) <= 1 for p in subset)
+
+
+def test_uncertainty_preserves_pairing():
+    assert paired_gain(np.ones(20),np.ones(20)*.5,draws=50)==pytest.approx([50,50])
+
+
+def test_figures_load_and_draft_is_distinct():
+    for filename in ("series/loss.png","series/prediction.png","series/comparison.png",
+                     "vision/loss.png","series/tuning.png","review/gallery.png","review/ai_draft/tag_gallery.png"):
+        with Image.open(RESULTS/filename) as figure:
+            figure.verify()
+    draft=read_csv(RESULTS/"review/ai_draft/error_analysis.csv")
+    assert len(draft)==30 and {r["review_status"] for r in draft}=={"AI draft"}
+    assert sum(int(r["n"]) for r in read_csv(RESULTS/"review/ai_draft/tag_counts.csv"))==30

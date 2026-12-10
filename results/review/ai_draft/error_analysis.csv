@@ -1,0 +1,31 @@
+case,model,split,image_id,actual,predicted,confidence,filename,tag,note,review_status
+01,Linear-probe,Validation,train-50713,Dress,T-shirt,0.5241979956626892,train-50713.png,클래스 유사성,짧은 소매와 일자 몸통이 보이며 허리와 치마 경계가 뚜렷하지 않다.,AI draft
+02,Linear-probe,Validation,train-42885,Pullover,Shirt,0.3357890248298645,train-42885.png,데이터 품질,어두운 바탕에 밝은 무늬가 겹쳐 앞섶과 목선이 잘 보이지 않는다.,AI draft
+03,Linear-probe,Validation,train-07521,Coat,T-shirt,0.38204115629196167,train-07521.png,판단 유보,밝은 몸통과 긴 소매는 보이나 앞여밈이나 두께를 가릴 세부 표현이 적다.,AI draft
+04,Linear-probe,Validation,train-13683,Shirt,Pullover,0.6609915494918823,train-13683.png,클래스 유사성,긴 소매와 곧은 몸통이 보이고 중앙의 작은 밝은 점만으로 여밈을 구별하기 어렵다.,AI draft
+05,Linear-probe,Validation,train-14468,Coat,Dress,0.5348569750785828,train-14468.png,클래스 유사성,긴 외곽선과 아래로 이어지는 옷자락이 원피스처럼 보일 수 있다.,AI draft
+06,Linear-probe,Validation,train-05262,Shirt,T-shirt,0.70665043592453,train-05262.png,클래스 유사성,짧은 소매와 넓은 어깨는 티셔츠와 비슷하고 중심에는 작은 밝은 점들이 있다.,AI draft
+07,Linear-probe,Validation,train-50071,Coat,Shirt,0.596951961517334,train-50071.png,클래스 유사성,밝은 깃과 긴 소매가 보이며 몸통이 길게 벌어지지 않아 셔츠와 겹치는 형태다.,AI draft
+08,Linear-probe,Validation,train-29483,Shirt,T-shirt,0.38785719871520996,train-29483.png,판단 유보,몸에 붙는 밝은 옷과 긴 소매는 보이지만 깃과 여밈 형태는 불분명하다.,AI draft
+09,Linear-probe,Validation,train-56150,Shirt,Dress,0.46389445662498474,train-56150.png,데이터 품질,회색 몸통의 명암 차이가 작아 소매선과 앞면의 디테일이 희미하다.,AI draft
+10,Linear-probe,Validation,train-41681,Dress,Pullover,0.300912082195282,train-41681.png,데이터 품질,검은 옷의 외곽이 배경과 겹쳐 밑단을 제외하면 전체 윤곽을 읽기 어렵다.,AI draft
+11,Linear-probe,Validation,train-12758,Coat,Dress,0.647942841053009,train-12758.png,판단 유보,밝은 비대칭 천의 윤곽이 두드러지지만 소매와 몸통의 경계는 모호하다.,AI draft
+12,Linear-probe,Validation,train-09425,Shirt,T-shirt,0.8327775001525879,train-09425.png,판단 유보,흰색 면과 비대칭 밑단이 대부분을 차지해 셔츠와 티셔츠를 구별할 단서를 고르기 어렵다.,AI draft
+13,Linear-probe,Validation,train-05931,Shirt,Pullover,0.6724836230278015,train-05931.png,클래스 유사성,긴 소매의 어두운 상의에서 목 주변은 밝고 앞면의 단추선은 두드러지지 않는다.,AI draft
+14,Linear-probe,Validation,train-44319,Shirt,T-shirt,0.6037552356719971,train-44319.png,클래스 유사성,소매가 짧고 몸통이 넓어 외곽선이 일반 티셔츠와 비슷하다.,AI draft
+15,Linear-probe,Validation,train-48190,Shirt,Dress,0.46960675716400146,train-48190.png,클래스 유사성,민소매처럼 보이는 상단에서 긴 직선 옆선이 이어져 원피스 윤곽과 비슷하다.,AI draft
+16,Linear-probe,Validation,train-17363,Shirt,Dress,0.7225107550621033,train-17363.png,클래스 유사성,가는 어깨끈과 길게 내려오는 밝은 몸통이 민소매 원피스와 겹치는 형태다.,AI draft
+17,Linear-probe,Validation,train-56499,Dress,Coat,0.7426453232765198,train-56499.png,클래스 유사성,긴 소매와 세로로 길게 내려오는 앞면이 긴 코트와 유사하다.,AI draft
+18,Linear-probe,Validation,train-06291,Shirt,Pullover,0.6738576292991638,train-06291.png,클래스 유사성,긴 소매와 단순한 어두운 몸통에서 깃이나 앞여밈이 뚜렷하지 않다.,AI draft
+19,Linear-probe,Validation,train-24757,T-shirt,Shirt,0.31675663590431213,train-24757.png,판단 유보,짧은 소매가 보이지만 촘촘한 무늬 때문에 단추선 유무는 판별하기 어렵다.,AI draft
+20,Linear-probe,Validation,train-13163,Shirt,Coat,0.7586345672607422,train-13163.png,데이터 품질,몸통 아래가 어두운 배경과 겹쳐 밑단과 소매 폭을 읽기 어렵다.,AI draft
+21,Linear-probe,Validation,train-14423,Shirt,Coat,0.9285978078842163,train-14423.png,클래스 유사성,깃과 가로선이 도드라진 긴소매 상의로 짧은 재킷과 비슷한 외곽을 보인다.,AI draft
+22,Linear-probe,Validation,train-26954,Shirt,Dress,0.572910487651825,train-26954.png,판단 유보,몸통의 밝고 어두운 무늬와 아래쪽 띠가 보이지만 옷의 실제 길이를 가늠하기 어렵다.,AI draft
+23,Linear-probe,Validation,train-48913,Shirt,T-shirt,0.8986757397651672,train-48913.png,클래스 유사성,가로로 벌어진 짧은 소매와 곧은 밑단이 티셔츠와 비슷하다.,AI draft
+24,Linear-probe,Validation,train-17091,Shirt,T-shirt,0.6179735660552979,train-17091.png,클래스 유사성,가슴의 밝은 가로 띠와 반팔 윤곽이 티셔츠처럼 보인다.,AI draft
+25,Linear-probe,Validation,train-45470,Shirt,Dress,0.7810628414154053,train-45470.png,클래스 유사성,짧은 소매 아래로 허리와 긴 밑단이 이어져 원피스와 비슷하다.,AI draft
+26,Linear-probe,Validation,train-53547,Shirt,T-shirt,0.6431282758712769,train-53547.png,클래스 유사성,무늬 없는 밝은 반팔 실루엣으로 앞여밈 단서가 뚜렷하지 않다.,AI draft
+27,Linear-probe,Validation,train-34417,Dress,Coat,0.6050912141799927,train-34417.png,클래스 유사성,긴 소매와 직선형 옆선이 허리에서 크게 달라지지 않아 코트처럼 보일 수 있다.,AI draft
+28,Linear-probe,Validation,train-36636,Dress,T-shirt,0.4954046607017517,train-36636.png,클래스 유사성,반팔과 곧은 몸통이 보이고 허리 절개나 치마의 벌어짐은 약하다.,AI draft
+29,Linear-probe,Validation,train-24972,T-shirt,Shirt,0.5298521518707275,train-24972.png,판단 유보,짧은 소매와 가슴의 무늬는 보이지만 셔츠로 판단할 구조적 단서는 분명하지 않다.,AI draft
+30,Linear-probe,Validation,train-00072,Shirt,T-shirt,0.7326434850692749,train-00072.png,클래스 유사성,체크 무늬가 있으나 짧은 소매와 몸통 외곽은 티셔츠와 유사하다.,AI draft
