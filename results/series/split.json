@@ -1,0 +1,17 @@
+{
+  "Train": {
+    "first_target": "2018-01-31",
+    "last_target": "2022-11-23",
+    "n_targets": 1202
+  },
+  "Validation": {
+    "first_target": "2022-11-25",
+    "last_target": "2023-08-07",
+    "n_targets": 175
+  },
+  "Test": {
+    "first_target": "2023-08-08",
+    "last_target": "2024-12-31",
+    "n_targets": 350
+  }
+}
