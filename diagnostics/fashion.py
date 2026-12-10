@@ -93,6 +93,12 @@ def load_data():
 
 
 def prepare(x, augment=False):
+    """load_data가 28×28 uint8을 /255 후 bilinear 64×64로 바꾼 입력을 받는다.
+
+    N×1×64×64 float32를 RGB 순서로 복제한 후 채널별 (x−mean)/std를 적용한다.
+    ImageNet mean=(0.485,0.456,0.406), std=(0.229,0.224,0.225).
+    결과는 N×3×64×64. 증강은 Train의 Full-tune-aug에만 사용한다.
+    """
     if augment:
         # 좌우 방향과 2픽셀 이내의 위치 변화만 허용한다. 빈 영역은 원본 배경색 0을 쓴다.
         x = x.clone()

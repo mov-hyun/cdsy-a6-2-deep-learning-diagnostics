@@ -47,7 +47,7 @@ def evaluate(model, part):
     return loss, accuracy, logits.softmax(1)
 
 
-def fit(mode, data):
+def fit(mode, data, *, on_validation=None):
     torch.manual_seed(SEED)
     net = make_model(mode)
     # 학습하는 범위 외 조건을 고정한다. 분류기 lr은 네 실험에서 동일하다.
@@ -74,7 +74,11 @@ def fit(mode, data):
             optimizer.step()
         row = {"model": mode, "epoch": epoch}
         for split in ("Train", "Validation"):
-            row[split], row[split + "_accuracy"], _ = evaluate(net, data[split])
+            row[split], row[split + "_accuracy"], probabilities = evaluate(
+                net, data[split]
+            )
+            if split == "Validation" and on_validation is not None:
+                on_validation(epoch, data[split][2], probabilities)
         history.append(row)
         if row["Validation"] < best:
             best, best_epoch, state = (

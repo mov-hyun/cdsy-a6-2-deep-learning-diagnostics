@@ -8,16 +8,20 @@ from .plots import loss_curves
 from .vision import OUT, fit
 
 
-def run():
-    torch.set_num_threads(4)
-    data, _ = load_data()
+def eight_shot(data):
     x, y, items = data["Train"]
     # 32장 실험과 중첩되는 부분집합. Validation 표본은 새로 추출하지 않는다.
     ids = torch.cat([torch.where(y == c)[0][:8] for c in range(len(NAMES))])
-    small = {
+    return {
         "Train": (x[ids], y[ids], [items[i] for i in ids]),
         "Validation": data["Validation"],
     }
+
+
+def run():
+    torch.set_num_threads(4)
+    data, _ = load_data()
+    small = eight_shot(data)
     write_csv(OUT / "train_8shot.csv", small["Train"][2])
     rows, history = [], []
     main = read_csv(OUT / "history.csv")

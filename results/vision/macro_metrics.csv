@@ -1,0 +1,9 @@
+model,split,accuracy,macro_F1
+Scratch,Validation,0.615625,0.6025315407376275
+Scratch,Test,0.648,0.6379313179828054
+Linear-probe,Validation,0.64375,0.6294461226807476
+Linear-probe,Test,0.674,0.6614062203837993
+Full-tune,Validation,0.69375,0.6669515750610084
+Full-tune,Test,0.684,0.665928136641929
+Full-tune-aug,Validation,0.7,0.6900362251686734
+Full-tune-aug,Test,0.722,0.7113555726153347

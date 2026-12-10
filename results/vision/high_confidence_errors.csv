@@ -1,0 +1,9 @@
+model,split,image_id,actual,predicted,confidence
+Linear-probe,Validation,train-14423,Shirt,Coat,0.9285978078842163
+Linear-probe,Validation,train-48913,Shirt,T-shirt,0.8986757397651672
+Linear-probe,Validation,train-13982,Dress,Coat,0.8558090925216675
+Linear-probe,Validation,train-10562,T-shirt,Pullover,0.8468456864356995
+Linear-probe,Validation,train-30891,Dress,Pullover,0.838817834854126
+Linear-probe,Validation,train-09425,Shirt,T-shirt,0.8327775001525879
+Linear-probe,Validation,train-42600,Coat,Pullover,0.8297646641731262
+Linear-probe,Validation,train-29705,Shirt,Pullover,0.8296791315078735

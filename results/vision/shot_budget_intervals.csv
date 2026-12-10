@@ -1,0 +1,8 @@
+base_shots,base_model,new_shots,new_model,split,n,base_accuracy,new_accuracy,gain_pp,relative_accuracy_gain_pct,lower_95_pp,upper_95_pp
+8,Scratch,8,Linear-probe,Validation,320,0.521875,0.571875,5.0,9.580838323353301,-1.875,11.875
+8,Scratch,8,Full-tune,Validation,320,0.521875,0.571875,5.0,9.580838323353301,-0.9375,10.9375
+32,Scratch,32,Linear-probe,Validation,320,0.615625,0.64375,2.8125,4.5685279187817285,-3.125,9.0625
+32,Scratch,32,Full-tune,Validation,320,0.615625,0.69375,7.8125,12.690355329949243,2.1875,13.125
+8,Scratch,32,Scratch,Validation,320,0.521875,0.615625,9.375,17.964071856287433,4.0625,14.6875
+8,Linear-probe,32,Linear-probe,Validation,320,0.571875,0.64375,7.187499999999999,12.568306010928975,3.125,11.25
+8,Full-tune,32,Full-tune,Validation,320,0.571875,0.69375,12.1875,21.311475409836067,6.875000000000001,17.5

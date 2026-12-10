@@ -213,6 +213,9 @@ def finalize(path):
         ],
     )
     gallery(rows, images, target / "tag_gallery.png", "tag")
+    from .tag_history import build as build_tag_history
+
+    build_tag_history(rows, target, VISION, "human_confirmed")
     print(f"{len(rows)}건 확인 완료 · {target}")
 
 
