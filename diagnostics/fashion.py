@@ -1,0 +1,91 @@
+"""Fashion-MNIST 원본 검증, 층화 표본 추출 및 3채널 전처리."""
+import gzip
+import hashlib
+import struct
+import urllib.request
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from .common import ROOT
+
+SEED = 136002
+LABELS = {0: "T-shirt", 2: "Pullover", 3: "Dress", 4: "Coat", 6: "Shirt"}
+NAMES = tuple(LABELS.values())
+BASE = "https://raw.githubusercontent.com/zalandoresearch/fashion-mnist/master/data/fashion/"
+FILES = {
+    "train-images-idx3-ubyte.gz": "3aede38d61863908ad78613f6a32ed271626dd12800ba2636569512369268a84",
+    "train-labels-idx1-ubyte.gz": "a04f17134ac03560a47e3764e11b92fc97de4d1bfaf8ba1a3aa29af54cc90845",
+    "t10k-images-idx3-ubyte.gz": "346e55b948d973a97e58d2351dde16a484bd415d4595297633bb08f03db6a073",
+    "t10k-labels-idx1-ubyte.gz": "67da17c76eaffca5446c3361aaab5c3cd6d1c2608764d35dfb1850b086bf8dd5",
+}
+
+
+def read_idx(name):
+    path = ROOT / "data/raw/fashion" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists():
+        with urllib.request.urlopen(BASE+name, timeout=90) as response:
+            content = response.read()
+        if hashlib.sha256(content).hexdigest() != FILES[name]:
+            raise ValueError(f"다운로드한 원본 체크섬 불일치: {name}")
+        path.write_bytes(content)
+    content = path.read_bytes()
+    if hashlib.sha256(content).hexdigest() != FILES[name]:
+        raise ValueError(f"로컬 원본 체크섬 불일치: {path}")
+    raw = gzip.decompress(content)
+    magic, n = struct.unpack(">II", raw[:8])
+    if magic == 2051:
+        h,w = struct.unpack(">II", raw[8:16])
+        return np.frombuffer(raw[16:], np.uint8).reshape(n,h,w)
+    if magic == 2049:
+        return np.frombuffer(raw[8:], np.uint8).reshape(n)
+    raise ValueError("지원하지 않는 IDX 형식")
+
+
+def split_ids(train_labels, test_labels, seed=SEED, counts=(32, 64, 100)):
+    rng = np.random.default_rng(seed)
+    a, b, c = counts
+    rows = []
+    for class_id, name in LABELS.items():
+        source = rng.permutation(np.flatnonzero(train_labels == class_id))
+        test = rng.permutation(np.flatnonzero(test_labels == class_id))
+        if not 0 < a < 50 or len(source) < a+b or len(test) < c:
+            raise ValueError("클래스별 원본 수와 few-shot 예산을 확인하세요.")
+        for split, origin, indices in (("Train","train",source[:a]), ("Validation","train",source[a:a+b]),
+                                       ("Test","t10k",test[:c])):
+            rows.extend(dict(split=split, source=origin, index=int(i), image_id=f"{origin}-{i:05d}",
+                             class_id=class_id, label=name) for i in indices)
+    return rows
+
+
+def load_data():
+    arrays, labels = {}, {}
+    for s in ("train","t10k"):
+        arrays[s] = read_idx(f"{s}-images-idx3-ubyte.gz")
+        labels[s] = read_idx(f"{s}-labels-idx1-ubyte.gz")
+    rows = split_ids(labels["train"], labels["t10k"])
+    data = {}
+    for split in ("Train","Validation","Test"):
+        items = [r for r in rows if r["split"] == split]
+        raw = np.stack([arrays[r["source"]][r["index"]] for r in items])
+        images = torch.from_numpy(raw).unsqueeze(1).float() / 255
+        images = F.interpolate(images, size=(64,64), mode="bilinear", align_corners=False)
+        targets = torch.tensor([NAMES.index(r["label"]) for r in items])
+        data[split] = images, targets, items
+    return data, rows
+
+
+def prepare(x, augment=False):
+    if augment:
+        # 좌우 방향과 2픽셀 이내의 위치 변화만 허용한다. 빈 영역은 원본 배경색 0을 쓴다.
+        x = x.clone()
+        flip = torch.rand(len(x)) < .5
+        x[flip] = x[flip].flip(-1)
+        padded = F.pad(x, (2,2,2,2))
+        shifts = torch.randint(5, (len(x),2)).tolist()
+        x = torch.stack([img[:,a:a+64,b:b+64] for img,(a,b) in zip(padded,shifts)])
+    mean = x.new_tensor([.485,.456,.406]).view(1,3,1,1)
+    sd = x.new_tensor([.229,.224,.225]).view(1,3,1,1)
+    return (x.expand(-1,3,-1,-1) - mean) / sd

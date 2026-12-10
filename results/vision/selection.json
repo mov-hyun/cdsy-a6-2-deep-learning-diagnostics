@@ -1,0 +1,12 @@
+{
+  "selected": "Linear-probe",
+  "best_epochs": {
+    "Scratch": 5,
+    "Linear-probe": 8,
+    "Full-tune": 4,
+    "Full-tune-aug": 4
+  },
+  "seed": 136002,
+  "resnet18_weights": "ResNet18_Weights.IMAGENET1K_V1",
+  "selection": "minimum Validation cross-entropy"
+}
