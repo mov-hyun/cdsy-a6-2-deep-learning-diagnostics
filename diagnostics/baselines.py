@@ -40,6 +40,7 @@ def target_indices(n, window=WINDOW):
 def lag_windows(values, window=WINDOW):
     # t번째 행의 마지막 입력은 t-1. 미래를 보지 않는 피처를 만든 뒤 대상일로 분할한다.
     out = np.full((len(values), window), np.nan)
+    # values 전체의 창을 한 칸 앞당겨 쓰면 정답 t가 입력에 섞인다. 마지막 값은 명시적으로 제외한다.
     out[window:] = np.lib.stride_tricks.sliding_window_view(values[:-1], window)
     return out
 

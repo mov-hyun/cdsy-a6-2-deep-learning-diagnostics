@@ -1,0 +1,8 @@
+{
+  "model": "Residual-GRU",
+  "past_observed_returns": 20,
+  "train_tertiles_pct": [
+    0.3170098747905539,
+    0.4292239672129323
+  ]
+}

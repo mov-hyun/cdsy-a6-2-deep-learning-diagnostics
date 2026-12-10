@@ -51,3 +51,46 @@ Attention 모델은 마지막 은닉 상태 대신 20개 은닉 상태에 학습
 ![두 단계의 Validation 탐색 결과](../results/series/tuning.png)
 
 [탐색 결과표](../results/series/tuning.csv) · [오차 재표집 방법](../diagnostics/uncertainty.py)
+
+## 분할 경계와 Scaler 적용 순서
+
+7/1/2는 과제 지정 비율이다. 7년 관측값 중 앞의 70%는 여러 해의 수준 변화를 학습하는 데 쓰고, 다음 10%는 가중치 선택, 마지막 20%는 선택을 마친 뒤 미래 기간 평가에 쓴다. 1,747개 날짜에서 내림한 경계 인덱스가 1,222와 1,397이다. 첫 Validation 대상일 2022-11-25에는 직전 관측일인 11-23까지의 실측값을 쓸 수 있다. 첫 Test 대상일 2023-08-08에도 08-07까지의 입력을 허용한다. 분할 경계를 넘는 과거 입력을 버리면 각 구간의 첫 20개 예측일이 사라진다. 무작위로 겹치는 창을 나누면 미래의 목표나 이웃이 과거 학습 자료로 들어갈 수 있다.
+
+**Look-ahead bias**는 예측을 내릴 때 아직 알 수 없는 미래값을 입력이나 전처리 통계에 사용해 성능을 부풀리는 오류다. [대상일 분할과 슬라이딩 윈도우](../diagnostics/baselines.py#L28-L45)에서 행 t는 정확히 `[t-20:t]`다. Python의 슬라이스 끝 t는 포함하지 않는다. [Scaler 코드](../diagnostics/series.py#L27-L47)는 아래 순서로 적용한다. [누수 회귀 테스트](../tests/test_baselines.py)는 t 이후 값을 바꿔도 t의 예측 피처가 그대로인지 검사한다.
+
+```python
+scaler = RateScaler.fit(rates[:train_end])            # Train으로 평균과 표준편차 한 번 계산
+train = scaler.transform(rates[:train_end])
+validation = scaler.transform(rates[train_end:test_start])
+test = scaler.transform(rates[test_start:])          # 뒤 구간에서는 재학습하지 않는다
+```
+
+## 일반 RNN·GRU·LSTM 비교
+
+세 모델 모두 순환신경망이다. 비교 실험에서는 **환율 수준**을 직접 예측한다. 입력 20일, 은닉 크기 16, 단층, 배치 64, Adam 학습률 0.002, 최대 25 epoch와 시드를 고정했다. 각 모델의 Validation MAE가 가장 낮은 epoch를 선택했다. 이 비교는 기존 잔차 GRU를 재선정하는 절차에 포함하지 않았다.
+
+| 구조 | 시간에 따라 전달하는 정보 | 파라미터 | 선택 epoch | Validation MAE | Test MAE | Test RMSE | Test MAPE |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 일반 RNN | 입력과 직전 은닉 상태를 tanh로 갱신한다. 구조가 작지만 반복 곱셈에서 오래된 정보의 기울기가 작아질 수 있다. | 321 | 21 | 0.004486 | 0.003744 | 0.004882 | 0.3470% |
+| GRU | 리셋·업데이트 게이트로 과거 은닉 상태와 후보 상태의 비중을 조절한다. | 929 | 21 | 0.004151 | **0.003405** | **0.004537** | **0.3157%** |
+| LSTM | 은닉 상태와 별도로 셀 상태를 전달한다. 입력·망각·출력 게이트가 정보의 기록·보존·노출을 조절한다. 긴 의존성을 유지할 통로를 두는 대신 같은 은닉 크기에서 파라미터가 많다. | 1,233 | 24 | 0.004535 | 0.003832 | 0.005111 | 0.3553% |
+
+Test MAE 기준 Naive(0.003227)보다 일반 RNN은 16.03%, GRU는 5.53%, LSTM은 18.77% 컸다. 같은 은닉 크기를 사용했으므로 모델별 파라미터 수까지 통제한 결과는 아니다. 입력 길이 20인 이 실험에서 더 긴 입력에 대한 LSTM의 우위까지 판단할 수 없다.
+
+[세 구조의 예측·측정 코드](../diagnostics/cell_comparison.py) · [측정표](../results/series/cell_metrics.csv) · [손실 곡선](../results/series/cell_loss.png) · PyTorch 공식 정의 [RNN](https://docs.pytorch.org/docs/stable/generated/torch.nn.RNN.html), [GRU](https://docs.pytorch.org/docs/stable/generated/torch.nn.GRU.html), [LSTM](https://docs.pytorch.org/docs/stable/generated/torch.nn.LSTM.html)
+
+## 어느 기간에 오차가 커졌나
+
+시점 t 직전의 **20개 일별 로그 변화율 표준편차(%)**를 구했다. Train의 1/3·2/3 분위수인 0.3170%, 0.4292%를 고정해 Test 날짜를 나눴다. 이 구분에는 t일의 환율이 들어가지 않는다. 표의 ‘당일 변동’은 채점할 때 확인한 절대 변화율의 평균이다.
+
+| 직전 변동성 | 날짜 수 | 당일 변동 | Naive MAE | 잔차 GRU MAE | MAE 개선율 |
+|---|---:|---:|---:|---:|---:|
+| 낮음 | 112 | 0.252% | 0.002747 | 0.002735 | +0.45% |
+| 중간 | 139 | 0.291% | 0.003133 | 0.003123 | +0.31% |
+| 높음 | 99 | 0.364% | 0.003900 | 0.003901 | −0.02% |
+
+두 모델 모두 높은 변동성 구간에서 절대 오차가 커졌다. 분기별로 **오차 자체가 가장 컸던 2023년 4분기**에는 당일 평균 절대 변동이 0.408%였고, 잔차 GRU의 MAE는 0.004348이었다. **Naive에 비해 가장 뒤진 2024년 4분기**에는 잔차 GRU 0.003633, Naive 0.003600으로 개선율이 −0.92%였다. 큰 환율 움직임과 상대적 성능 저하는 서로 다른 질문이다. 이 표는 단일 Test 기간의 사후 분석이며, 특정 정책 사건이나 계절성의 인과효과를 검증하지 않았다. 2023년 3분기는 8월 8일부터의 부분 분기다.
+
+![직전 변동성 및 달력 분기별 Test 오차](../results/series/regime_mae.png)
+
+[분기별·변동성별 전체 표](../results/series/regime_metrics.csv) · [대상일별 특성과 오차 계산 원자료](../results/series/regime_daily.csv) · [10일 블록 5,000회 재표집 구간 −0.288%~+0.739%](../results/series/uncertainty.json)

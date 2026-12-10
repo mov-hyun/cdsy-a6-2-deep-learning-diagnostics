@@ -2,6 +2,7 @@
 
 import copy
 import json
+from dataclasses import dataclass
 
 import numpy as np
 import torch
@@ -23,12 +24,27 @@ SEED = 136002
 MODELS = ("GRU", "Residual-GRU", "Attention-Residual-GRU")
 
 
+@dataclass(frozen=True)
+class RateScaler:
+    mean: float
+    sd: float
+
+    @classmethod
+    def fit(cls, train):
+        """오직 Train 원본 관측값으로 모표준편차(ddof=0)와 평균을 구한다."""
+        mean, sd = float(train.mean()), float(train.std())
+        if not np.isfinite(mean) or not np.isfinite(sd) or sd <= 0:
+            raise ValueError("Train 평균/표준편차를 확인하세요.")
+        return cls(mean, sd)
+
+    def transform(self, values):
+        return (values - self.mean) / self.sd
+
+
 def standardize(values, train_end):
-    # fit에 쓰는 범위에는 Validation의 첫 관측값도 포함하지 않는다.
-    mean, sd = float(values[:train_end].mean()), float(values[:train_end].std())
-    if sd <= 0:
-        raise ValueError("Train 표준편차가 0입니다.")
-    return (values - mean) / sd, mean, sd
+    # Validation/Test에서 fit을 반복하면 미래 환율의 수준과 변동폭이 누출된다.
+    scaler = RateScaler.fit(values[:train_end])
+    return scaler.transform(values), scaler.mean, scaler.sd
 
 
 class RateGRU(nn.Module):
@@ -53,9 +69,22 @@ class RateGRU(nn.Module):
         return y if self.mode == "GRU" else x[:, -1, 0] + y
 
 
-def fit(name, x, y, splits, mean, sd, *, lr=0.002, hidden=16, epochs=25, save=True):
+def fit(
+    name,
+    x,
+    y,
+    splits,
+    mean,
+    sd,
+    *,
+    lr=0.002,
+    hidden=16,
+    epochs=25,
+    save=True,
+    model_builder=RateGRU,
+):
     torch.manual_seed(SEED)
-    model = RateGRU(name, hidden)
+    model = model_builder(name, hidden)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     criterion = nn.MSELoss()
     train = torch.as_tensor(splits["Train"])

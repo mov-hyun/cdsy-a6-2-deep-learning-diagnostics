@@ -1,0 +1,109 @@
+"""예측 직전의 변동성으로 정한 구간과 달력 분기별 Test 오차 비교."""
+
+import json
+from itertools import groupby
+
+import numpy as np
+
+from .baselines import OUT, lag_windows, load_rates, target_indices
+from .common import read_csv, write_csv, write_json
+from .plots import plt
+
+
+def classify(rates, train_end):
+    # t의 특성은 t-20..t-1일에 끝난 로그 변화율의 표준편차(%)다.
+    # 당일 환율은 정답을 채점할 때만 본다.
+    changes = np.r_[np.nan, 100 * np.diff(np.log(rates))]
+    volatility = lag_windows(changes).std(axis=1)
+    cuts = np.quantile(volatility[21:train_end], [1 / 3, 2 / 3])
+    return volatility, cuts, np.searchsorted(cuts, volatility, side="right")
+
+
+def summarize(label, pairs, group):
+    v = lambda key: np.array([float(r[key]) for r in pairs])
+    actual = v("actual")
+    base, model = (np.abs(v(k) - actual).mean() for k in ("naive", "forecast"))
+    return {
+        "group": group,
+        "bucket": label,
+        "first": pairs[0]["date"],
+        "last": pairs[-1]["date"],
+        "n": len(pairs),
+        "past_vol_pct": v("past_vol_pct").mean(),
+        "mean_abs_move_pct": v("abs_move_pct").mean(),
+        "naive_MAE": base,
+        "model_MAE": model,
+        "mae_gain_pct": 100 * (1 - model / base),
+    }
+
+
+def run():
+    dates, y = load_rates()
+    splits = target_indices(len(y))
+    vol, cuts, regime = classify(y, splits["Validation"][0])
+    model = json.loads((OUT / "selection.json").read_text())["selected"]
+    pred = {
+        r["date"]: r
+        for r in read_csv(OUT / "gru_predictions.csv")
+        if r["model"] == model and r["split"] == "Test"
+    }
+    daily = []
+    names = ("Low", "Middle", "High")
+    for i in splits["Test"]:
+        row = pred[dates[i]]
+        if float(row["actual"]) != y[i]:
+            raise ValueError("환율 날짜와 예측값의 정답 불일치")
+        quarter = f"{dates[i][:4]}-Q{1 + (int(dates[i][5:7]) - 1) // 3}"
+        daily.append(
+            {
+                "date": dates[i],
+                "quarter": quarter,
+                "regime": names[regime[i]],
+                "past_vol_pct": vol[i],
+                "abs_move_pct": 100 * abs(y[i] / y[i - 1] - 1),
+                "actual": y[i],
+                "naive": y[i - 1],
+                "forecast": row["predicted"],
+            }
+        )
+    summaries = [
+        summarize(name, [r for r in daily if r["regime"] == name], "volatility")
+        for name in names
+    ]
+    summaries.extend(
+        summarize(q, list(rows), "quarter")
+        for q, rows in groupby(daily, lambda r: r["quarter"])
+    )
+    write_csv(OUT / "regime_daily.csv", daily)
+    write_csv(OUT / "regime_metrics.csv", summaries)
+    write_json(
+        OUT / "regime_definition.json",
+        {"model": model, "past_observed_returns": 20, "train_tertiles_pct": cuts.tolist()},
+    )
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4), constrained_layout=True)
+    for ax, group in zip(axes, ("volatility", "quarter"), strict=True):
+        part = [r for r in summaries if r["group"] == group]
+        x = np.arange(len(part))
+        for shift, col, label, color in [
+            (-0.18, "naive_MAE", "Naive", "#999999"),
+            (0.18, "model_MAE", model, "#287181"),
+        ]:
+            ax.bar(
+                x + shift, [r[col] for r in part], width=0.36, label=label, color=color
+            )
+        ax.set(
+            xticks=x,
+            xticklabels=[r["bucket"] for r in part],
+            ylabel="Test MAE (USD per EUR)",
+            title="Prior volatility (Train cutoffs)"
+            if group == "volatility"
+            else "Calendar quarter",
+        )
+        ax.tick_params(axis="x", rotation=35)
+        ax.legend()
+    fig.savefig(OUT / "regime_mae.png", dpi=140)
+    plt.close(fig)
+
+
+if __name__ == "__main__":
+    run()
