@@ -1,0 +1,12 @@
+{
+  "model": "Residual-GRU",
+  "baseline": "Naive",
+  "block": 10,
+  "draws": 5000,
+  "seed": 136002,
+  "metric": "MAE reduction (%)",
+  "percentile_95": [
+    -0.28778033744020104,
+    0.7390901749072667
+  ]
+}

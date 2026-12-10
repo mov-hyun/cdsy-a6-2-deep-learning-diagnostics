@@ -1,0 +1,12 @@
+{
+  "seed": 136002,
+  "train_mean": 1.137302782324059,
+  "train_sd": 0.05972463839056606,
+  "baseline": "Naive",
+  "selected": "Residual-GRU",
+  "epochs": {
+    "GRU": 21,
+    "Residual-GRU": 3,
+    "Attention-Residual-GRU": 3
+  }
+}
